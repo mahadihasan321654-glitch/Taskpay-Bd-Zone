@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MY APP NAME</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="//libtl.com/sdk.js"
+          data-zone="11144169"
+          data-sdk="show_11144169"></script>
+
+  <style>
+    :root {
+      --primary: #00c853;
+      --primary2: #00e676;
+      --accent:  #ffd600;
+      --bg1:     #0a0f1e;
+      --bg2:     #0d1f12;
+      --card:    #111827;
+      --text:    #ffffff;
+      --subtext: #9ca3af;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family:'Segoe UI',sans-serif;
+      background:linear-gradient(160deg,var(--bg1),var(--bg2));
+      color:var(--text);
+      min-height:100vh;
+      padding:12px;
+      padding-bottom:80px;
+    }
+
+    /* ── Bottom Nav ── */
+    .bottom-nav {
+      position:fixed; bottom:0; left:0; right:0;
+      background:#0d1117;
+      border-top:1px solid #ffffff15;
+      display:flex;
+      z-index:100;
+    }
+    .nav-btn {
+      flex:1; padding:10px 0; text-align:center;
+      cursor:pointer; border:none; background:transparent;
+      color:var(--subtext); font-size:11px;
+      transition:color 0.2s;
+    }
+    .nav-btn .nav-icon { font-size:20px; display:block; margin-bottom:2px; }
+    .nav-btn.active { color:var(--primary); }
+
+    /* ── Pages ── */
+    .page { display:none; }
+    .page.active { display:block; }
+
+    /* ── Header ── */
+    .header {
+      display:flex; align-items:center; gap:12px;
+      padding:12px 14px;
+      background:var(--card);
+      border-radius:14px;
+      border:1px solid #ffffff10;
+      margin-bottom:12px;
+    }
+    .avatar {
+      width:44px; height:44px; border-radius:50%;
+      background:linear-gradient(135deg,var(--primary),var(--primary2));
+      display:flex; align-items:center; justify-content:center;
+      font-size:20px;
+    }
+    .header .info h2 { font-size:15px; font-weight:700; }
+    .header .info p  { font-size:11px; color:var(--subtext); margin-top:1px; }
+
+    /* ── Balance Card ── */
+    .balance-card {
+      background:linear-gradient(135deg,var(--primary),#007c32);
+      border-radius:16px; padding:18px;
+      margin-bottom:12px; position:relative; overflow:hidden;
+    }
+    .balance-card::after {
+      content:'💎'; position:absolute;
+      right:14px; top:10px; font-size:48px; opacity:0.15;
+    }
+    .balance-card .label { font-size:11px; opacity:0.85; margin-bottom:3px; }
+    .balance-card .amount { font-size:34px; font-weight:800; }
+    .balance-card .amount span { font-size:16px; font-weight:500; margin-left:3px; }
+    .balance-card .stats {
+      display:flex; gap:16px; margin-top:12px;
+      padding-top:12px; border-top:1px solid #ffffff25;
+    }
+    .balance-card .stats div { font-size:11px; opacity:0.9; }
+    .balance-card .stats div b { display:block; font-size:15px; font-weight:700; }
+
+    /* ── Section Title ── */
+    .section-title {
+      font-size:12px; color:var(--subtext);
+      text-transform:uppercase; letter-spacing:1px;
+      margin:14px 0 8px;
+    }
+
+    /* ── Ad Grid ── */
+    .ad-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+    .ad-btn {
+      background:var(--card); border:1px solid #ffffff12;
+      border-radius:14px; padding:14px 10px;
+      text-align:center; cursor:pointer;
+      transition:transform 0.15s,border-color 0.15s; width:100%;
+    }
+    .ad-btn:active { transform:scale(0.96); }
+    .ad-btn:hover  { border-color:var(--primary); }
+    .ad-btn .icon  { font-size:26px; margin-bottom:5px; }
+    .ad-btn .name  { font-size:13px; font-weight:600; }
+    .ad-btn .pts   { font-size:11px; color:var(--primary2); margin-top:2px; }
+
+    .ad-btn-full {
+      background:linear-gradient(90deg,#f7971e,#ffd200);
+      border:none; border-radius:14px; padding:14px;
+      text-align:center; cursor:pointer; width:100%;
+      margin-bottom:10px; transition:transform 0.15s;
+    }
+    .ad-btn-full:active { transform:scale(0.97); }
+    .ad-btn-full .icon { font-size:24px; }
+    .ad-btn-full .name { font-size:14px; font-weight:700; color:#111; }
+    .ad-btn-full .pts  { font-size:11px; color:#333; margin-top:2px; }
+
+    /* ── Task ── */
+    .task-item {
+      display:flex; align-items:center; gap:10px;
+      background:var(--card); border:1px solid #ffffff10;
+      border-radius:12px; padding:12px;
+      margin-bottom:8px; cursor:pointer;
+      transition:border-color 0.15s;
+    }
+    .task-item:hover { border-color:var(--primary); }
+    .task-item.done  { opacity:0.45; pointer-events:none; }
+    .task-icon { font-size:20px; }
+    .task-info { flex:1; }
+    .task-info .task-name { font-size:13px; font-weight:600; }
+    .task-info .task-pts  { font-size:11px; color:var(--primary2); margin-top:2px; }
+    .task-btn {
+      background:var(--primary); color:#fff;
+      border:none; border-radius:8px;
+      padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer;
+    }
+
+    /* ── Referral ── */
+    .ref-card {
+      background:var(--card); border:1px solid #ffffff12;
+      border-radius:16px; padding:18px; margin-bottom:12px;
+    }
+    .ref-card h3 { font-size:15px; font-weight:700; margin-bottom:4px; }
+    .ref-card p  { font-size:12px; color:var(--subtext); margin-bottom:14px; line-height:1.5; }
+    .ref-link-box {
+      background:#0a0f1e; border:1px solid var(--primary);
+      border-radius:10px; padding:10px 12px;
+      font-size:12px; color:var(--primary2);
+      word-break:break-all; margin-bottom:10px;
+    }
+    .copy-btn {
+      width:100%; padding:12px;
+      background:var(--primary); color:#fff;
+      border:none; border-radius:10px;
+      font-size:14px; font-weight:700; cursor:pointer;
+      transition:opacity 0.2s;
+    }
+    .copy-btn:active { opacity:0.8; }
+
+    .ref-stats {
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:10px; margin-top:12px;
+    }
+    .ref-stat {
+      background:#0a0f1e; border-radius:12px;
+      padding:14px; text-align:center;
+    }
+    .ref-stat .val { font-size:24px; font-weight:800; color:var(--primary); }
+    .ref-stat .lbl { font-size:11px; color:var(--subtext); margin-top:3px; }
+
+    .ref-how {
+      background:var(--card); border:1px solid #ffffff10;
+      border-radius:14px; padding:16px;
+    }
+    .ref-how h3 { font-size:14px; font-weight:700; margin-bottom:10px; }
+    .ref-step {
+      display:flex; gap:10px; align-items:flex-start;
+      margin-bottom:10px;
+    }
+    .ref-step .num {
+      width:26px; height:26px; border-radius:50%;
+      background:var(--primary); color:#fff;
+      font-size:12px; font-weight:700;
+      display:flex; align-items:center; justify-content:center;
+      flex-shrink:0;
+    }
+    .ref-step .txt { font-size:12px; color:var(--subtext); line-height:1.5; }
+    .ref-step .txt b { color:var(--text); }
+
+    /* ── Withdraw ── */
+    .withdraw-card {
+      background:var(--card); border:1px solid #ffffff12;
+      border-radius:16px; padding:18px; margin-bottom:12px;
+    }
+    .withdraw-card h3 { font-size:15px; font-weight:700; margin-bottom:12px; }
+    .withdraw-info {
+      display:flex; justify-content:space-between;
+      background:#0a0f1e; border-radius:10px;
+      padding:12px; margin-bottom:10px;
+    }
+    .withdraw-info .wi-label { font-size:12px; color:var(--subtext); }
+    .withdraw-info .wi-val   { font-size:14px; font-weight:700; color:var(--primary); }
+    .withdraw-btn {
+      width:100%; padding:14px;
+      background:transparent; border:2px solid var(--primary);
+      color:var(--primary); border-radius:12px;
+      font-size:15px; font-weight:700; cursor:pointer;
+      transition:background 0.2s,color 0.2s;
+    }
+    .withdraw-btn:hover { background:var(--primary); color:#fff; }
+
+    .history-item {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 0; border-bottom:1px solid #ffffff08;
+      font-size:13px;
+    }
+    .history-item .h-pts { color:var(--primary); font-weight:700; }
+
+    /* ── Toast ── */
+    .toast {
+      position:fixed; bottom:70px; left:50%;
+      transform:translateX(-50%) translateY(80px);
+      background:#1e293b; border:1px solid var(--primary);
+      border-radius:12px; padding:9px 18px;
+      font-size:13px; color:#fff;
+      transition:transform 0.3s ease;
+      z-index:999; white-space:nowrap;
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ PAGE: HOME ═══════════ -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div class="avatar">💎</div>
+    <div class="info">
+      <h2 id="appName">MY EARN APP</h2>
+      <p id="userName">@username</p>
+    </div>
+  </div>
+
+  <div class="balance-card">
+    <div class="label">মোট পয়েন্ট</div>
+    <div class="amount"><span id="points">0</span><span>pts</span></div>
+    <div class="stats">
+      <div><b id="todayAds">0</b>/1000 আজকের Ad</div>
+      <div><b id="totalAds">0</b>মোট Ad</div>
+      <div><b id="refCount">0</b>Referral</div>
+    </div>
+  </div>
+
+  <div class="section-title">Ad দেখো — পয়েন্ট আয় করো</div>
+  <div class="ad-grid">
+    <button class="ad-btn" onclick="showAd('pop',10)">
+      <div class="icon">🎯</div>
+      <div class="name">Pop-up Ad</div>
+      <div class="pts">+10 pts</div>
+    </button>
+    <button class="ad-btn" onclick="showAd('interstitial',15)">
+      <div class="icon">📺</div>
+      <div class="name">Interstitial</div>
+      <div class="pts">+15 pts</div>
+    </button>
+  </div>
+  <button class="ad-btn-full" onclick="showAd('pop',25)">
+    <div class="icon">🏆</div>
+    <div class="name">Reward Ad দেখো</div>
+    <div class="pts">+25 pts — সর্বোচ্চ reward</div>
+  </button>
+
+  <div class="section-title">দৈনিক Task</div>
+  <div id="taskList"></div>
+</div>
+
+<!-- ═══════════ PAGE: REFERRAL ═══════════ -->
+<div class="page" id="page-ref">
+  <div class="section-title" style="margin-top:4px">Referral Program</div>
+
+  <div class="ref-card">
+    <h3>👥 বন্ধুকে Invite করো</h3>
+    <p>প্রতিটি বন্ধু join করলে তুমি <b style="color:var(--primary)">+100 pts</b> পাবে। তোমার বন্ধুও পাবে <b style="color:var(--primary)">+50 pts</b> welcome bonus!</p>
+    <div class="ref-link-box" id="refLinkBox">লোড হচ্ছে...</div>
+    <button class="copy-btn" onclick="copyRefLink()">🔗 Link Copy করো</button>
+  </div>
+
+  <div class="ref-stats">
+    <div class="ref-stat">
+      <div class="val" id="refTotal">0</div>
+      <div class="lbl">মোট Referral</div>
+    </div>
+    <div class="ref-stat">
+      <div class="val" id="refEarned">0</div>
+      <div class="lbl">Referral pts</div>
+    </div>
+  </div>
+
+  <div class="section-title">কীভাবে কাজ করে</div>
+  <div class="ref-how">
+    <h3>৩টি সহজ ধাপ</h3>
+    <div class="ref-step">
+      <div class="num">১</div>
+      <div class="txt"><b>Link Copy করো</b> — উপরের বাটনে click করে তোমার unique referral link নাও</div>
+    </div>
+    <div class="ref-step">
+      <div class="num">২</div>
+      <div class="txt"><b>বন্ধুকে পাঠাও</b> — WhatsApp, Facebook বা যেকোনো জায়গায় share করো</div>
+    </div>
+    <div class="ref-step">
+      <div class="num">৩</div>
+      <div class="txt"><b>Points পাও</b> — বন্ধু join করলেই তুমি <b style="color:var(--primary)">+100 pts</b> পাবে</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PAGE: WITHDRAW ═══════════ -->
+<div class="page" id="page-withdraw">
+  <div class="section-title" style="margin-top:4px">Withdraw</div>
+
+  <div class="withdraw-card">
+    <h3>💰 পয়েন্ট Withdraw করো</h3>
+    <div class="withdraw-info">
+      <div><div class="wi-label">তোমার পয়েন্ট</div><div class="wi-val" id="wPoints">0 pts</div></div>
+      <div><div class="wi-label">Minimum</div><div class="wi-val">1000 pts</div></div>
+    </div>
+    <button class="withdraw-btn" onclick="withdraw()">💸 Withdraw করো</button>
+  </div>
+
+  <div class="section-title">Earn History</div>
+  <div id="historyList">
+    <div style="text-align:center;color:var(--subtext);padding:20px;font-size:13px">
+      এখনো কোনো history নেই
+    </div>
+  </div>
+</div>
+
+<!-- ── Bottom Nav ── -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="goPage('home',this)">
+    <span class="nav-icon">🏠</span>Home
+  </button>
+  <button class="nav-btn" onclick="goPage('ref',this)">
+    <span class="nav-icon">👥</span>Referral
+  </button>
+  <button class="nav-btn" onclick="goPage('withdraw',this)">
+    <span class="nav-icon">💸</span>Withdraw
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ✅ বদলাও: ZONE ID
+  var ZONE_ID = "11144169";
+  // ✅ বদলাও: App নাম
+  var APP_NAME = "MY EARN APP";
+  // ✅ বদলাও: তোমার Bot username
+  var BOT_USERNAME = "YourBotUsername";
+
+  // ── Telegram Init ──
+  var tgUser = null;
+  if (window.Telegram && window.Telegram.WebApp) {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+    tgUser = Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+  }
+  document.getElementById('appName').textContent = APP_NAME;
+  if (tgUser) {
+    document.getElementById('userName').textContent = '@' + (tgUser.username || tgUser.first_name);
+  }
+
+  // ── State ──
+  var state = JSON.parse(localStorage.getItem('earnState2') || '{}');
+  var today = new Date().toDateString();
+  if (state.date !== today) { state.date=today; state.todayAds=0; state.doneTasks=[]; }
+  state.points     = state.points     || 0;
+  state.totalAds   = state.totalAds   || 0;
+  state.refCount   = state.refCount   || 0;
+  state.refEarned  = state.refEarned  || 0;
+  state.doneTasks  = state.doneTasks  || [];
+  state.history    = state.history    || [];
+  saveState();
+
+  function saveState() {
+    localStorage.setItem('earnState2', JSON.stringify(state));
+    document.getElementById('points').textContent   = state.points;
+    document.getElementById('todayAds').textContent = state.todayAds;
+    document.getElementById('totalAds').textContent = state.totalAds;
+    document.getElementById('refCount').textContent = state.refCount;
+    document.getElementById('wPoints').textContent  = state.points + ' pts';
+    document.getElementById('refTotal').textContent  = state.refCount;
+    document.getElementById('refEarned').textContent = state.refEarned;
+  }
+
+  // ── Show Ad ──
+  var MAX_DAILY_ADS = 1000;
+
+  function showAd(type, pts) {
+    if (state.todayAds >= MAX_DAILY_ADS) {
+      showToast('🚫 আজকের জন্য সর্বোচ্চ ' + MAX_DAILY_ADS + 'টি Ad দেখা হয়ে গেছে!');
+      return;
+    }
+    showToast('⏳ Ad লোড হচ্ছে...');
+    var fn = window['show_' + ZONE_ID];
+    if (!fn) { showToast('❌ SDK লোড হয়নি'); return; }
+    fn(type)
+      .then(function() { addPoints(pts, 'Ad দেখা'); })
+      .catch(function() {
+        fn('pop').then(function() { addPoints(pts, 'Ad দেখা'); })
+                 .catch(function() { showToast('⚠️ Ad পাওয়া যায়নি'); });
+      });
+  }
+
+  function addPoints(pts, reason) {
+    state.points    += pts;
+    state.todayAds  += 1;
+    state.totalAds  += 1;
+    state.history.unshift({ reason: reason, pts: pts, time: new Date().toLocaleTimeString('bn-BD') });
+    if (state.history.length > 20) state.history.pop();
+    saveState();
+    renderHistory();
+    showToast('✅ +' + pts + ' pts পেয়েছ!');
+  }
+
+  // ── Tasks ──
+  var tasks = [
+    { id:'t1', icon:'📺', name:'৩টি Ad দেখো',        pts:30 },
+    { id:'t2', icon:'👥', name:'বন্ধুকে Invite করো',  pts:50 },
+    { id:'t3', icon:'⭐', name:'App রেট করো',          pts:15 },
+    { id:'t4', icon:'🔔', name:'Channel Join করো',    pts:20 },
+  ];
+
+  function renderTasks() {
+    var html = '';
+    tasks.forEach(function(t) {
+      var done = state.doneTasks.indexOf(t.id) !== -1;
+      html += '<div class="task-item'+(done?' done':'')+'">' +
+        '<div class="task-icon">'+t.icon+'</div>' +
+        '<div class="task-info"><div class="task-name">'+t.name+'</div>' +
+        '<div class="task-pts">+'+t.pts+' pts</div></div>' +
+        '<button class="task-btn" onclick="completeTask(\''+t.id+'\','+t.pts+')">'+(done?'✓ শেষ':'করো')+'</button>' +
+      '</div>';
+    });
+    document.getElementById('taskList').innerHTML = html;
+  }
+
+  function completeTask(id, pts) {
+    if (state.doneTasks.indexOf(id) !== -1) return;
+    var fn = window['show_' + ZONE_ID];
+    if (fn) fn('pop').catch(function(){});
+    state.points += pts;
+    state.doneTasks.push(id);
+    state.history.unshift({ reason:'Task শেষ', pts:pts, time:new Date().toLocaleTimeString('bn-BD') });
+    saveState();
+    renderTasks();
+    renderHistory();
+    showToast('🎉 Task শেষ! +'+pts+' pts');
+  }
+
+  // ── Referral ──
+  function buildRefLink() {
+    var uid = tgUser ? tgUser.id : 'user123';
+    return 'https://t.me/' + BOT_USERNAME + '?start=ref_' + uid;
+  }
+
+  function copyRefLink() {
+    var link = buildRefLink();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(link).then(function() { showToast('✅ Link copy হয়েছে!'); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = link; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('✅ Link copy হয়েছে!');
+    }
+    // Ad দেখাও share করলে
+    var fn = window['show_' + ZONE_ID];
+    if (fn) fn('pop').catch(function(){});
+  }
+
+  // Referral link দেখাও
+  document.getElementById('refLinkBox').textContent = buildRefLink();
+
+  // URL এ ref parameter check (নতুন user join করলে)
+  var urlParams = new URLSearchParams(window.location.search);
+  var startParam = urlParams.get('tgWebAppStartParam') || '';
+  if (startParam.indexOf('ref_') === 0 && !state.welcomeGiven) {
+    state.points += 50;
+    state.welcomeGiven = true;
+    state.history.unshift({ reason:'Welcome Bonus', pts:50, time:new Date().toLocaleTimeString('bn-BD') });
+    saveState();
+    showToast('🎉 Welcome! +50 pts bonus পেয়েছ!');
+  }
+
+  // ── History ──
+  function renderHistory() {
+    var el = document.getElementById('historyList');
+    if (!state.history.length) {
+      el.innerHTML = '<div style="text-align:center;color:var(--subtext);padding:20px;font-size:13px">এখনো কোনো history নেই</div>';
+      return;
+    }
+    el.innerHTML = state.history.map(function(h) {
+      return '<div class="history-item"><span>'+h.reason+' <span style="color:var(--subtext);font-size:11px">'+h.time+'</span></span><span class="h-pts">+'+h.pts+' pts</span></div>';
+    }).join('');
+  }
+
+  // ── Withdraw ──
+  function withdraw() {
+    if (state.points < 1000) {
+      showToast('⚠️ কমপক্ষে 1000 pts লাগবে (আছে: '+state.points+')');
+    } else {
+      var fn = window['show_' + ZONE_ID];
+      if (fn) fn('pop').catch(function(){});
+      showToast('💸 Withdraw request পাঠানো হয়েছে!');
+    }
+  }
+
+  // ── Page Nav ──
+  function goPage(name, btn) {
+    document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+    document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('page-'+name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ── Toast ──
+  var toastTimer;
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2800);
+  }
+
+  // ── Auto pop ──
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      if (state.todayAds < MAX_DAILY_ADS) {
+        var fn = window['show_' + ZONE_ID];
+        if (fn) fn('pop').catch(function(){});
+      }
+    }, 2500);
+  });
+
+  renderTasks();
+  renderHistory();
+</script>
+</body>
+</html>
